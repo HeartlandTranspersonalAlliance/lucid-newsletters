@@ -1,0 +1,17 @@
+aws_region        = "us-east-2"
+listmonk_base_url = "https://newsletter.heartlandta.org"
+
+ses_identities = [
+  "heartlandta.org",
+  "info@heartlandta.org",
+  "psychedelickc.org",
+  "info@psychedelickc.org",
+  "safejourneysanctum.org",
+  "info@safejourneysanctum.org",
+]
+
+tags = {
+  Application = "lucid-newsletters"
+  Environment = "production"
+  ManagedBy   = "OpenTofu"
+}

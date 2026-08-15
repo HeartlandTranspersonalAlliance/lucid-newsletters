@@ -1,0 +1,20 @@
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      runtime-images:
+        patterns:
+          - "*"
+
+  - package-ecosystem: terraform
+    directory: /infra/ses-feedback
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

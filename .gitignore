@@ -1,0 +1,18 @@
+.env
+*.log
+
+# OpenTofu local state and working data.
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Local backup artifacts can contain subscriber data and credentials.
+backups/
+*.dump
+*.sql

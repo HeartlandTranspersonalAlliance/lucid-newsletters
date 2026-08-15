@@ -1,0 +1,87 @@
+# documentation: https://listmonk.app/docs/
+# slogan: Consent-first newsletters delivered through Amazon SES
+# category: email
+# tags: newsletter,mailing-list,amazon-ses,self-hosted
+# port: 9000
+
+name: lucid-newsletters
+
+services:
+  listmonk:
+    image: listmonk/listmonk:v6.2.0@sha256:f535d59e14991337a9f2d570273685378ae86b0d7698c3e00da444e3bc205286
+    restart: unless-stopped
+    init: true
+    command:
+      - sh
+      - -ec
+      - |
+        ./listmonk --install --idempotent --yes --config ''
+        ./listmonk --upgrade --yes --config ''
+        exec ./listmonk --config ''
+    environment:
+      - SERVICE_URL_LISTMONK_9000
+      - LISTMONK_app__address=0.0.0.0:9000
+      - LISTMONK_db__host=postgres
+      - LISTMONK_db__port=5432
+      - LISTMONK_db__database=listmonk
+      - LISTMONK_db__user=$SERVICE_USER_POSTGRES
+      - LISTMONK_db__password=$SERVICE_PASSWORD_64_POSTGRES
+      - LISTMONK_db__ssl_mode=disable
+      - LISTMONK_db__max_open=${LISTMONK_DB_MAX_OPEN:-10}
+      - LISTMONK_db__max_idle=${LISTMONK_DB_MAX_IDLE:-5}
+      - LISTMONK_db__max_lifetime=${LISTMONK_DB_MAX_LIFETIME:-300s}
+      - LISTMONK_ADMIN_USER=${LISTMONK_ADMIN_USER:-admin}
+      - LISTMONK_ADMIN_PASSWORD=$SERVICE_PASSWORD_64_LISTMONK
+      - TZ=${TZ:-Etc/UTC}
+    expose:
+      - "9000"
+    volumes:
+      - listmonk-uploads:/listmonk/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9000/"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+  postgres:
+    image: postgres:18.6-alpine@sha256:432b3b824c0769275ec9b0947736ef8b376d6997bcaa9de29818f613819c2feb
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=listmonk
+      - POSTGRES_USER=$SERVICE_USER_POSTGRES
+      - POSTGRES_PASSWORD=$SERVICE_PASSWORD_64_POSTGRES
+      - POSTGRES_INITDB_ARGS=--data-checksums --encoding=UTF8
+      - TZ=${TZ:-Etc/UTC}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    shm_size: 128m
+    stop_grace_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  listmonk-uploads:
+  postgres-data:
